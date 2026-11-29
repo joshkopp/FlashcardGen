@@ -415,7 +415,7 @@ $('resume').addEventListener('click',()=>{try{const s=JSON.parse(store.get('jk_l
 (()=>{try{const s=JSON.parse(store.get('jk_last_deck')||'null');if(s&&s.cards&&s.cards.length&&!s.sample)$('resume').hidden=false}catch(_){}})();
 
 /* ================= STUDY ================= */
-let deck=[],queue=[],flipped=false,answered=0,correct=0,cur=null;
+let deck=[],queue=[],round=[],flipped=false,answered=0,correct=0,cur=null; // round = the cards in this pass (all, or just the missed ones)
 const flipEl=$('flip');
 function startDeck(cards,title,sub){
   deck=cards.map((c,i)=>({q:c.q,a:c.a,i,learned:false,missed:false}));
@@ -426,7 +426,7 @@ function startDeck(cards,title,sub){
 }
 function restart(list){
   deck.forEach(c=>{c.learned=false;c.missed=false});
-  queue=(list||deck).slice();answered=0;correct=0;
+  round=(list||deck).slice();queue=round.slice();answered=0;correct=0;
   $('done').hidden=true;$('playArea').hidden=false;show();
 }
 function drawList(){
@@ -440,7 +440,7 @@ function drawList(){
 function show(){
   if(!queue.length){finish();return}
   const c=queue[0],wasOver=flipEl.classList.contains('over');cur=c;flipped=false;flipEl.classList.remove('over');
-  $('qtext').textContent=c.q;$('cnum').textContent=`${c.i+1} of ${deck.length}`;
+  $('qtext').textContent=c.q;$('cnum').textContent=round.length<deck.length?`${round.indexOf(c)+1} of ${round.length} missed`:`${c.i+1} of ${deck.length}`;
   // the back face is still turning away: only put the new answer on it once it's out of sight
   if(wasOver&&!RM){$('atext').textContent='';setTimeout(()=>{if(cur===c)$('atext').textContent=c.a},600)}else $('atext').textContent=c.a;
   flipEl.classList.remove('deal');void flipEl.offsetWidth;if(!wasOver)flipEl.classList.add('deal');
@@ -461,9 +461,9 @@ function knowIt(){if(!flipped||!queue.length)return;const c=queue.shift();answer
 function finish(){
   cur=null;drawList();$('pos').textContent='Deck finished';
   $('playArea').hidden=true;$('done').hidden=false;
-  const missed=deck.filter(c=>c.missed),acc=deck.length?Math.round((deck.length-missed.length)/deck.length*100):100;
+  const n=round.length,missed=round.filter(c=>c.missed),acc=n?Math.round((n-missed.length)/n*100):100;
   $('doneTitle').textContent=`${acc}% first-try`;
-  $('doneSub').textContent=missed.length?`You learned all ${deck.length} cards. ${missed.length} took more than one try.`:`You knew all ${deck.length} cards the first time.`;
+  $('doneSub').textContent=missed.length?`You learned all ${n} cards. ${missed.length} took more than one try.`:`You knew all ${n} cards the first time.`;
   $('missedOnly').hidden=!missed.length;
 }
 flipEl.addEventListener('click',flip);
